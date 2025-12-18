@@ -1,0 +1,26 @@
+// BEFORE (Error):
+$stmt->bind_param("sssssss", 
+    $title, 
+    $description, 
+    $category,
+    $uploaded_files['image_marker'],  // ← ITO ANG PROBLEMA
+    $uploaded_files['model_3d'],      // ← ARRAY REFERENCE
+    $uploaded_files['video'],         // ← HINDI PWEDE
+    $uploaded_files['audio']          // ← SA bind_param()
+);
+
+// AFTER (Fixed):
+$image_marker = $uploaded_files['image_marker'];
+$model_3d = $uploaded_files['model_3d'];
+$video = $uploaded_files['video'];
+$audio = $uploaded_files['audio'];
+
+$stmt->bind_param("sssssss", 
+    $title, 
+    $description, 
+    $category,
+    $image_marker,    // ← VARIABLE NA
+    $model_3d,        // ← HINDI ARRAY
+    $video,           // ↑ PWEDE NA
+    $audio
+);

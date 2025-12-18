@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Test - Infinix Hot 60i</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #000;
+            color: white;
+            text-align: center;
+        }
+        .test-box {
+            background: #333;
+            padding: 20px;
+            margin: 10px;
+            border-radius: 10px;
+        }
+        button {
+            background: #00ff66;
+            color: black;
+            border: none;
+            padding: 15px 25px;
+            margin: 10px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #video {
+            width: 100%;
+            max-width: 400px;
+            background: #666;
+            border: 3px solid #00ff66;
+            border-radius: 10px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px;
+            border-radius: 5px;
+        }
+        .success { background: #00ff66; color: black; }
+        .error { background: #ff4444; color: white; }
+        .info { background: #0088ff; color: white; }
+    </style>
+</head>
+<body>
+    <h1>📱 Camera Diagnostic Test</h1>
+    
+    <div class="test-box">
+        <h3>Test 1: Basic Camera Access</h3>
+        <video id="video" autoplay playsinline></video>
+        <div id="status1" class="status info">Click button to test</div>
+        <button onclick="testBasicCamera()">Test Basic Camera</button>
+    </div>
+
+    <div class="test-box">
+        <h3>Test 2: Back Camera (AR Camera)</h3>
+        <div id="status2" class="status info">Click button to test</div>
+        <button onclick="testBackCamera()">Test Back Camera</button>
+    </div>
+
+    <div class="test-box">
+        <h3>Test 3: WebRTC Support</h3>
+        <div id="status3" class="status info">Click button to test</div>
+        <button onclick="testWebRTCSupport()">Test WebRTC</button>
+    </div>
+
+    <div id="results" class="test-box"></div>
+
+    <script>
+        const video = document.getElementById('video');
+        const results = document.getElementById('results');
+
+        function updateStatus(testNum, message, type) {
+            const status = document.getElementById(`status${testNum}`);
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        function addResult(message, type) {
+            results.innerHTML += `<div class="status ${type}">${message}</div>`;
+        }
+
+        // Test 1: Basic Camera
+        async function testBasicCamera() {
+            updateStatus(1, 'Testing...', 'info');
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: true 
+                });
+                
+                video.srcObject = stream;
+                updateStatus(1, '✅ Camera WORKING!', 'success');
+                addResult('✅ Basic camera access: WORKING', 'success');
+                
+            } catch (error) {
+                updateStatus(1, `❌ Failed: ${error.name}`, 'error');
+                addResult(`❌ Basic camera: ${error.name}`, 'error');
+                showFixInstructions(error);
+            }
+        }
+
+        // Test 2: Back Camera (for AR)
+        async function testBackCamera() {
+            updateStatus(2, 'Testing back camera...', 'info');
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'environment'  // Back camera
+                    } 
+                });
+                
+                // If we have a stream from test 1, switch to back camera
+                if (video.srcObject) {
+                    video.srcObject.getTracks().forEach(track => track.stop());
+                }
+                video.srcObject = stream;
+                
+                updateStatus(2, '✅ Back Camera WORKING!', 'success');
+                addResult('✅ Back camera (AR camera): WORKING', 'success');
+                
+            } catch (error) {
+                updateStatus(2, `❌ Back camera failed: ${error.name}`, 'error');
+                addResult(`❌ Back camera: ${error.name}`, 'error');
+            }
+        }
+
+        // Test 3: WebRTC Support
+        function testWebRTCSupport() {
+            updateStatus(3, 'Checking WebRTC support...', 'info');
+            
+            const tests = [
+                { name: 'navigator.mediaDevices', test: !!navigator.mediaDevices },
+                { name: 'getUserMedia', test: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) },
+                { name: 'RTCPeerConnection', test: !!window.RTCPeerConnection },
+                { name: 'HTTPS', test: window.location.protocol === 'https:' }
+            ];
+            
+            let allPassed = true;
+            let resultHTML = '';
+            
+            tests.forEach(test => {
+                if (test.test) {
+                    resultHTML += `✅ ${test.name}: SUPPORTED<br>`;
+                } else {
+                    resultHTML += `❌ ${test.name}: NOT SUPPORTED<br>`;
+                    allPassed = false;
+                }
+            });
+            
+            updateStatus(3, allPassed ? '✅ WebRTC READY' : '❌ WebRTC ISSUES', 
+                        allPassed ? 'success' : 'error');
+            addResult(`WebRTC Support:<br>${resultHTML}`, allPassed ? 'success' : 'error');
+        }
+
+        function showFixInstructions(error) {
+            let instructions = '';
+            
+            if (error.name === 'NotAllowedError') {
+                instructions = `
+                    <div class="status error">
+                        <h4>🔒 Camera Permission Denied</h4>
+                        <p><strong>Fix:</strong></p>
+                        <ol>
+                            <li>Tap the 🔒 lock icon in address bar</li>
+                            <li>Set "Camera" to "Allow"</li>
+                            <li>Refresh this page</li>
+                        </ol>
+                        <button onclick="openCameraSettings()" style="background: white; color: red; padding: 10px; margin: 5px;">
+                            Open Camera Settings
+                        </button>
+                    </div>
+                `;
+            } else if (error.name === 'NotFoundError') {
+                instructions = `
+                    <div class="status error">
+                        <h4>📷 No Camera Found</h4>
+                        <p>Your device might not have a camera or it's being used by another app.</p>
+                    </div>
+                `;
+            } else if (error.name === 'NotSupportedError') {
+                instructions = `
+                    <div class="status error">
+                        <h4>🌐 HTTPS Required</h4>
+                        <p>WebRTC requires HTTPS. Try loading from a web server.</p>
+                    </div>
+                `;
+            }
+            
+            results.innerHTML += instructions;
+        }
+
+        function openCameraSettings() {
+            // Try to open Chrome settings
+            if (/Chrome/.test(navigator.userAgent)) {
+                window.open('chrome://settings/content/camera');
+            } else {
+                alert('Go to: Chrome Settings → Site Settings → Camera → Allow');
+            }
+        }
+
+        // Auto-run basic tests
+        setTimeout(() => {
+            testWebRTCSupport();
+        }, 1000);
+    </script>
+</body>
+</html>
